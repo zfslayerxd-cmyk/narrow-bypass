@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Game - Narrow.One</title>
+    <!-- Memuat Tailwind CSS untuk styling responsif dan modern -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Gaya dasar untuk memastikan layout mengisi seluruh layar dan iframe responsif */
+        body, html {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background-color: #1f2937;
+            overflow: hidden;
+            color: #d1d5db;
+        }
+        #main-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            padding: 10px;
+        }
+        #game-iframe {
+            flex-grow: 1;
+            width: 100%;
+            border: 4px solid #3b82f6;
+            border-radius: 12px;
+            margin-top: 10px;
+            background-color: #374151; /* Latar belakang untuk iframe yang kosong */
+        }
+        .info-bar {
+            padding: 12px;
+            text-align: center;
+            background-color: #374151;
+            border-radius: 8px;
+            font-size: 0.85rem;
+        }
+        .control-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            gap: 10px; /* Jarak antara elemen control */
+        }
+        .action-btn {
+            display: flex;
+            align-items: center;
+            padding: 10px 18px;
+            font-weight: bold;
+            color: white;
+            background-color: #10b981;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+            border: none;
+            flex-shrink: 0;
+        }
+        .action-btn:hover {
+            background-color: #059669;
+            transform: translateY(-1px);
+        }
+        .action-btn:active {
+            transform: translateY(1px);
+            box-shadow: none;
+        }
+        .url-input {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #4b5563;
+            background-color: #1f2937;
+            color: white;
+        }
+        /* Modal Style */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background-color: #374151;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="main-container">
+
+        <!-- Kotak informasi dan peringatan -->
+        <div class="info-bar" id="status-info">
+            <p>Iframe ini mencoba memuat <strong id="current-url-display">https://narrow.one</strong>.</p>
+            <p class="text-xs mt-1 text-yellow-300">Harap diingat: Jika game tidak muncul, situs aslinya mungkin memblokir pemuatan dalam iframe.</p>
+        </div>
+
+        <!-- Tombol dan Input Kontrol -->
+        <div class="control-bar">
+            <!-- Input URL (Anda bisa mencoba URL Narrow.One yang berbeda di sini) -->
+            <input type="text" id="url-changer" class="url-input" placeholder="Masukkan URL Game (cth: https://narrow.one)">
+            
+            <!-- Tombol Fullscreen -->
+            <button id="fullscreen-button" class="action-btn bg-indigo-600 hover:bg-indigo-700">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 inline-block mr-2" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M3 5a1 1 0 011-1h3a1 1 0 110 2H5v2a1 1 0 11-2 0V5zm10 0a1 1 0 011-1h3a1 1 0 110 2h-2v2a1 1 0 11-2 0V5zm-2 10a1 1 0 01-1 1H4a1 1 0 110-2h2V9a1 1 0 112 0v5a1 1 0 01-1 1zm8-4a1 1 0 011 1v3a1 1 0 11-2 0v-2h-2a1 1 0 110-2h3z" clip-rule="evenodd" />
+                </svg>
+                Fullscreen
+            </button>
+        </div>
+
+        <!-- Iframe untuk memuat konten eksternal -->
+        <iframe
+            id="game-iframe"
+            src="https://narrow.one"
+            title="Portal Game Narrow One"
+            allow="fullscreen" 
+            allowfullscreen
+        ></iframe>
+    </div>
+
+    <!-- Modal Pesan Custom (Pengganti alert()) -->
+    <div id="custom-modal" class="modal">
+        <div class="modal-content">
+            <h3 class="text-xl font-bold mb-4 text-red-400">Peringatan Keamanan</h3>
+            <p id="modal-message" class="mb-4">Konten diblokir.</p>
+            <button id="modal-close-btn" class="action-btn bg-red-600 hover:bg-red-700 w-full justify-center">Tutup</button>
+        </div>
+    </div>
+
+    <script>
+        // Logika untuk menampilkan modal khusus, menggantikan alert()
+        function showCustomModal(message) {
+            const modal = document.getElementById('custom-modal');
+            document.getElementById('modal-message').textContent = message;
+            modal.style.display = 'flex';
+        }
+
+        document.getElementById('modal-close-btn').addEventListener('click', () => {
+            document.getElementById('custom-modal').style.display = 'none';
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const iframe = document.getElementById('game-iframe');
+            const fullscreenButton = document.getElementById('fullscreen-button');
+            const urlChangerInput = document.getElementById('url-changer');
+            const currentUrlDisplay = document.getElementById('current-url-display');
+            const statusInfo = document.getElementById('status-info');
+
+            // Set input awal ke URL iframe
+            urlChangerInput.value = iframe.src;
+
+            // --- Logika Ganti URL ---
+            urlChangerInput.addEventListener('change', () => {
+                const newUrl = urlChangerInput.value.trim();
+                if (newUrl) {
+                    // Cek apakah URL valid (sederhana)
+                    if (!newUrl.startsWith('http://') && !newUrl.startsWith('https://')) {
+                         showCustomModal('URL harus diawali dengan http:// atau https://');
+                         urlChangerInput.value = iframe.src; // Kembalikan ke nilai lama
+                         return;
+                    }
+
+                    iframe.src = newUrl;
+                    currentUrlDisplay.textContent = newUrl;
+                    statusInfo.classList.add('bg-gray-700');
+                    statusInfo.innerHTML = `<p>Sedang memuat ulang... Cek konsol browser Anda jika game tidak muncul.</p>`;
+                    setTimeout(() => {
+                        statusInfo.classList.remove('bg-gray-700');
+                        statusInfo.innerHTML = `<p>Iframe ini mencoba memuat <strong id="current-url-display">${newUrl}</strong>.</p><p class="text-xs mt-1 text-yellow-300">Harap diingat: Jika game tidak muncul, situs aslinya mungkin memblokir pemuatan dalam iframe.</p>`;
+                    }, 2000);
+                }
+            });
+
+            // --- Logika Fullscreen ---
+            function toggleFullscreen() {
+                const isFullscreen = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement;
+
+                if (isFullscreen) {
+                    // Keluar dari Fullscreen
+                    if (document.exitFullscreen) {
+                        document.exitFullscreen();
+                    } else if (document.webkitExitFullscreen) {
+                        document.webkitExitFullscreen();
+                    } else if (document.mozCancelFullScreen) {
+                        document.mozCancelFullScreen();
+                    }
+                } else {
+                    // Masuk ke Fullscreen pada Iframe
+                    if (iframe.requestFullscreen) {
+                        iframe.requestFullscreen().catch(err => {
+                            // Tangani error saat browser menolak Fullscreen
+                            console.error('Error saat meminta Fullscreen:', err);
+                            showCustomModal(`Gagal mengaktifkan Fullscreen: ${err.message}. Pastikan Anda berinteraksi dengan halaman ini terlebih dahulu.`);
+                        });
+                    } else if (iframe.webkitRequestFullscreen) {
+                        iframe.webkitRequestFullscreen();
+                    } else if (iframe.msRequestFullscreen) {
+                        iframe.msRequestFullscreen();
+                    } else {
+                        showCustomModal("Browser Anda tidak mendukung API Fullscreen.");
+                    }
+                }
+            }
+
+            // Event listener untuk tombol fullscreen
+            fullscreenButton.addEventListener('click', toggleFullscreen);
+            
+            // Logika untuk mengubah teks tombol saat fullscreen aktif/mati
+            document.addEventListener('fullscreenchange', updateButtonText);
+            document.addEventListener('webkitfullscreenchange', updateButtonText);
+            document.addEventListener('mozfullscreenchange', updateButtonText);
+            document.addEventListener('MSFullscreenChange', updateButtonText);
+
+            function updateButtonText() {
+                const isFullscreen = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement;
+                if (isFullscreen) {
+                    fullscreenButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 inline-block mr-2" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 2a1 1 0 011 1v2.793l3.646-3.647a1 1 0 011.414 1.414L12.414 6H15a1 1 0 010 2h-4a1 1 0 01-1-1V3a1 1 0 011-1zM5 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H6a1 1 0 01-1-1v-4zm10-1a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4a1 1 0 011-1h4z" clip-rule="evenodd" /></svg> Keluar Fullscreen`;
+                } else {
+                    fullscreenButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 inline-block mr-2" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 5a1 1 0 011-1h3a1 1 0 110 2H5v2a1 1 0 11-2 0V5zm10 0a1 1 0 011-1h3a1 1 0 110 2h-2v2a1 1 0 11-2 0V5zm-2 10a1 1 0 01-1 1H4a1 1 0 110-2h2V9a1 1 0 112 0v5a1 1 0 01-1 1zm8-4a1 1 0 011 1v3a1 1 0 11-2 0v-2h-2a1 1 0 110-2h3z" clip-rule="evenodd" /></svg> Fullscreen`;
+                }
+            }
+        });
+    </script>
+
+</body>
+</html>
